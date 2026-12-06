@@ -3,7 +3,7 @@ module.exports = {
   ownerName: ['UNSTOPPABLE'],
   botName: 'Cyntron-X',
   prefix: '.',
-  version: '1.0.0',
+  version: '2.0.0',
   sessionName: '',
   sessionID: process.env.SESSION_ID || '',
   newsletterJid: '',
