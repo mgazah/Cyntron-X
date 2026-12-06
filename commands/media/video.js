@@ -1,109 +1,86 @@
 const yts = require('yt-search');
-const APIs = require('../../utils/api');
+const { getYoutubeFile } = require('../../utils/ytdownload');
+
+const MAX_SECONDS = 10 * 60;
+
+function youtubeId(text) {
+  const m = String(text || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/i);
+  return m ? m[1] : null;
+}
+
 module.exports = {
   name: 'ytvideo',
   aliases: ['ytv', 'ytmp4', 'ytvid', 'video'],
   category: 'media',
   description: 'Download video from YouTube',
   usage: '.video <video name or URL>',
+
   async execute(sock, msg, args, extra) {
+    const chatId = msg.key.remoteJid;
+    const query = args.join(' ').trim();
+
+    if (!query) {
+      return sock.sendMessage(chatId, {
+        text: '🎬 Please provide a video name or YouTube URL.'
+      }, { quoted: msg });
+    }
+
+    try { await sock.sendMessage(chatId, { react: { text: '🎬', key: msg.key } }); } catch {}
+
+    let video;
+
     try {
-      const chatId = msg.key.remoteJid;
-      const searchQuery = args.join(' ').trim();
-      if (!searchQuery) {
-        return await sock.sendMessage(chatId, {
-          text: '🎬 Please provide a video name or YouTube URL.'
-        }, {
-          quoted: msg
-        });
-      }
-      await sock.sendMessage(chatId, {
-        react: {
-          text: '🎬',
-          key: msg.key
-        }
-      });
-      const isUrl = searchQuery.startsWith('http://') || searchQuery.startsWith('https://');
-      let videoUrl = searchQuery;
-      let videoTitle = searchQuery;
-      if (!isUrl) {
-        const {
-          videos
-        } = await yts(searchQuery);
-        if (!videos || videos.length === 0) {
-          return await sock.sendMessage(chatId, {
-            text: '❌ No videos found for that search.'
-          }, {
-            quoted: msg
-          });
-        }
-        const found = videos[0];
-        videoUrl = found.url;
-        videoTitle = found.title;
+      const id = youtubeId(query);
+
+      if (id) {
+        let title = 'video';
+        let seconds = 0;
+
+        try {
+          const info = await yts({ videoId: id });
+          if (info?.title) { title = info.title; seconds = info.seconds || 0; }
+        } catch {}
+
+        video = { url: `https://www.youtube.com/watch?v=${id}`, title, seconds };
       } else {
-        try {
-          const ytId = (videoUrl.match(/(?:youtu\.be\/|v=)([a-zA-Z0-9_-]{11})/) || [])[1];
-          if (ytId) {
-            const result = await yts({
-              videoId: ytId
-            });
-            if (result && result.title) videoTitle = result.title;
-          }
-        } catch (e) {}
+        const { videos } = await yts(query);
+        video = videos?.[0];
       }
 
-      // Validate YouTube URL
-      const urls = videoUrl.match(/(?:https?:\/\/)?(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|v\/|embed\/|shorts\/|playlist\?list=)?)([a-zA-Z0-9_-]{11})/gi);
-      if (!urls) {
-        return await sock.sendMessage(chatId, {
-          text: '❌ This is not a valid YouTube link!'
-        }, {
-          quoted: msg
-        });
+      if (!video) {
+        return sock.sendMessage(chatId, { text: '❌ No videos found for that search.' }, { quoted: msg });
       }
 
-      // --- Download APIs ---
-      const apiFns = [() => APIs.getEliteProTechVideoByUrl(videoUrl)];
-      let videoData = null;
-      for (const fn of apiFns) {
-        try {
-          const result = await fn();
-          if (result && result.download) {
-            videoData = result;
-            break;
-          }
-        } catch (e) {
-          continue;
-        }
+      if (video.seconds && video.seconds > MAX_SECONDS) {
+        return sock.sendMessage(chatId, { text: '❌ Videos longer than 10 minutes are not supported.' }, { quoted: msg });
       }
-      if (!videoData || !videoData.download) {
-        return await sock.sendMessage(chatId, {
-          text: '❌ Failed to fetch video. Please try again later.'
-        }, {
-          quoted: msg
-        });
-      }
-      const finalTitle = videoData.title || videoTitle;
-      const safeTitle = finalTitle.replace(/[^\w\s\-()]/g, '').trim() || 'video';
 
-      // --- Send video with title as caption ---
-      await sock.sendMessage(chatId, {
-        video: {
-          url: videoData.download
-        },
-        mimetype: 'video/mp4',
-        fileName: `${safeTitle}.mp4`,
-        caption: finalTitle
-      }, {
-        quoted: msg
-      });
+      const buffer = await getYoutubeFile(video.url, 'video', video.title);
+      const safeTitle = String(video.title).replace(/[^\w\s\-()]/g, '').trim() || 'video';
+
+      if (buffer.length > 16 * 1024 * 1024) {
+        await sock.sendMessage(chatId, {
+          document: buffer,
+          mimetype: 'video/mp4',
+          fileName: `${safeTitle}.mp4`,
+          caption: video.title
+        }, { quoted: msg });
+      } else {
+        await sock.sendMessage(chatId, {
+          video: buffer,
+          mimetype: 'video/mp4',
+          caption: video.title
+        }, { quoted: msg });
+      }
     } catch (error) {
-      console.error('[VIDEO] Command Error:', error?.message || error);
-      await sock.sendMessage(msg.key.remoteJid, {
-        text: '❌ Download failed: ' + (error?.message || 'Unknown error')
-      }, {
-        quoted: msg
-      });
+      console.error('[VIDEO] Error:', error?.message || error);
+      try { await sock.sendMessage(chatId, { react: { text: '❌', key: msg.key } }); } catch {}
+
+      const info = video?.url ? `\n\n🎬 *${video.title}*\n🔗 ${video.url}` : '';
+
+      await sock.sendMessage(chatId, {
+        text: `❌ I could not download that video right now. The download services are busy or blocked.${info}\n\n_Try again in a minute._`
+      }, { quoted: msg });
     }
   }
 };
