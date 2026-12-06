@@ -1,64 +1,39 @@
-const axios = require('axios');
 const yts = require('yt-search');
 const config = require('../../config');
+const { getYoutubeFile } = require('../../utils/ytdownload');
 
 /**
- * Universal Music / Song Downloader
- * Supports .play, .song, .music, .ytmp3, .yta, .audio
+ * Music / song downloader
+ * Works with .play, .song, .music, .ytmp3, .yta, .audio
  */
 
-async function fetchAudioFromYtPlay(query) {
-  const res = await axios.get(`https://api.nexray.eu.cc/downloader/ytplay?q=${encodeURIComponent(query)}`, {
-    timeout: 25000,
-    headers: { 'User-Agent': 'Mozilla/5.0' }
-  });
-  if (res.data?.status && res.data?.result?.download_url) {
-    const r = res.data.result;
-    const dl = await axios.get(r.download_url, {
-      responseType: 'arraybuffer',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': 'https://api.nexray.eu.cc/'
-      },
-      timeout: 60000,
-      maxContentLength: 100 * 1024 * 1024
-    });
-    if (dl.data && dl.data.length > 5000) {
-      return {
-        buffer: Buffer.from(dl.data),
-        title: r.title || query,
-        duration: r.duration || '',
-        thumbnail: r.thumbnail || '',
-        channel: r.channel || ''
-      };
-    }
-  }
-  throw new Error('ytplay failed to return valid audio');
+const MAX_SECONDS = 20 * 60;
+
+function youtubeId(text) {
+  const m = String(text || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/i);
+  return m ? m[1] : null;
 }
 
-async function fetchAudioFromSpotify(query) {
-  const res = await axios.get(`https://api.nexray.eu.cc/downloader/spotifyplay?q=${encodeURIComponent(query)}`, {
-    timeout: 30000,
-    headers: { 'User-Agent': 'Mozilla/5.0' }
-  });
-  if (res.data?.status && res.data?.result?.download_url) {
-    const r = res.data.result;
-    const dl = await axios.get(r.download_url, {
-      responseType: 'arraybuffer',
-      timeout: 60000,
-      maxContentLength: 100 * 1024 * 1024
-    });
-    if (dl.data && dl.data.length > 5000) {
-      return {
-        buffer: Buffer.from(dl.data),
-        title: `${r.artist ? r.artist + ' - ' : ''}${r.title || query}`,
-        duration: r.duration || '',
-        thumbnail: r.thumbnail || '',
-        channel: r.artist || ''
-      };
-    }
+async function findVideo(query) {
+  const id = youtubeId(query);
+
+  if (id) {
+    try {
+      const info = await yts({ videoId: id });
+      if (info && info.title) {
+        return {
+          url: `https://www.youtube.com/watch?v=${id}`,
+          title: info.title,
+          seconds: info.seconds
+        };
+      }
+    } catch {}
+
+    return { url: `https://www.youtube.com/watch?v=${id}`, title: 'song', seconds: 0 };
   }
-  throw new Error('Spotify downloader failed');
+
+  const search = await yts(query);
+  return search?.videos?.[0];
 }
 
 async function execute(sock, msg, args, extra) {
@@ -66,95 +41,60 @@ async function execute(sock, msg, args, extra) {
   if (!chatId) return;
 
   let query = args && args.length ? args.join(' ').trim() : '';
+
+  // Reply to a message with .play to use its text
   if (!query) {
-    const quoted = extra?.quoted;
+    const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     query = quoted?.conversation || quoted?.extendedTextMessage?.text || '';
   }
 
   if (!query) {
     const prefix = config.prefix || '.';
-    return extra?.reply ? extra.reply(
+    return extra.reply(
       `🎵 *MUSIC & SONG DOWNLOADER*\n\n` +
       `*Usage:*\n` +
       `• \`${prefix}play <song name or link>\`\n` +
-      `• \`${prefix}song <song name or link>\`\n` +
-      `• \`${prefix}music <song name>\`\n\n` +
+      `• \`${prefix}song <song name or link>\`\n\n` +
       `*Examples:*\n` +
       `• \`${prefix}play Alan Walker Faded\`\n` +
       `• \`${prefix}play https://youtu.be/60ItHLz5WEA\``
-    ) : null;
+    );
   }
 
-  try {
-    await sock.sendPresenceUpdate('recording', chatId);
-  } catch {}
+  try { await sock.sendPresenceUpdate('recording', chatId); } catch {}
+  try { await sock.sendMessage(chatId, { react: { text: '🎵', key: msg.key } }); } catch {}
+
+  let video;
 
   try {
-    await sock.sendMessage(chatId, { react: { text: '🎵', key: msg.key } });
-  } catch {}
+    video = await findVideo(query);
 
-  let audioResult = null;
-  let lastError = null;
-
-  // Attempt 1: YTPlay Downloader
-  try {
-    audioResult = await fetchAudioFromYtPlay(query);
-  } catch (err) {
-    lastError = err;
-    console.warn('[PLAY] YTPlay failed, trying Spotify fallback...', err.message);
-  }
-
-  // Attempt 2: Spotify Downloader Fallback
-  if (!audioResult) {
-    try {
-      audioResult = await fetchAudioFromSpotify(query);
-    } catch (err) {
-      lastError = err;
-      console.warn('[PLAY] Spotify fallback failed...', err.message);
+    if (!video) {
+      try { await sock.sendMessage(chatId, { react: { text: '❌', key: msg.key } }); } catch {}
+      return extra.reply(`❌ No results found for: _${query}_`);
     }
-  }
 
-  // Attempt 3: Search YouTube title first then retry
-  if (!audioResult) {
-    try {
-      const search = await yts(query);
-      const firstVid = search?.videos?.[0];
-      if (firstVid?.title) {
-        audioResult = await fetchAudioFromYtPlay(firstVid.title);
-      }
-    } catch (err) {
-      lastError = err;
+    if (video.seconds && video.seconds > MAX_SECONDS) {
+      return extra.reply('❌ That track is longer than 20 minutes. Please pick a shorter one.');
     }
-  }
 
-  if (!audioResult || !audioResult.buffer) {
-    try {
-      await sock.sendMessage(chatId, { react: { text: '❌', key: msg.key } });
-    } catch {}
-    return extra?.reply ? extra.reply(`❌ *Could not download audio for:* _${query}_\n\nReason: ${lastError?.message || 'Download services currently unavailable'}`) : null;
-  }
+    const buffer = await getYoutubeFile(video.url, 'audio', video.title);
+    const safeTitle = String(video.title).replace(/[<>:"/\\|?*]/g, '').trim().slice(0, 80) || 'song';
 
-  const safeTitle = (audioResult.title || 'song').replace(/[<>:"/\\|?*]/g, '').trim().slice(0, 80) || 'song';
-
-  try {
     await sock.sendMessage(chatId, {
-      audio: audioResult.buffer,
+      audio: buffer,
       mimetype: 'audio/mpeg',
       fileName: `${safeTitle}.mp3`,
       ptt: false
     }, { quoted: msg });
 
-    try {
-      await sock.sendMessage(chatId, { react: { text: '✅', key: msg.key } });
-    } catch {}
+    try { await sock.sendMessage(chatId, { react: { text: '✅', key: msg.key } }); } catch {}
   } catch (err) {
-    console.error('[PLAY] Send Error:', err.message);
-    try {
-      await sock.sendMessage(chatId, { react: { text: '❌', key: msg.key } });
-    } catch {}
-    if (extra?.reply) {
-      await extra.reply(`❌ *Failed to send audio:* ${err.message}`);
-    }
+    console.error('[PLAY] Error:', err.message);
+    try { await sock.sendMessage(chatId, { react: { text: '❌', key: msg.key } }); } catch {}
+
+    const info = video?.url ? `\n\n🎵 *${video.title}*\n🔗 ${video.url}` : '';
+    await extra.reply(`❌ I could not download that song right now. The download services are busy or blocked.${info}\n\n_Try again in a minute._`);
   }
 }
 
@@ -162,7 +102,7 @@ module.exports = {
   name: 'play',
   aliases: ['song', 'music', 'ytmp3', 'yta', 'audio'],
   category: 'media',
-  description: 'Play and download music/songs from YouTube or Spotify',
+  description: 'Play and download music from YouTube',
   usage: '.play <song name or URL>',
   execute
 };
