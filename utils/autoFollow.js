@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Auto-follow: makes the bot's number follow the PRIMACY SPX channels,
+ * Auto-follow: makes the bot's number follow cyntron-x channels,
  * and only these channels.
  *
  * Each entry is the code from the channel link:
