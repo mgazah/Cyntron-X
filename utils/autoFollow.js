@@ -10,8 +10,7 @@
  */
 
 const CHANNELS = [
-  '0029Vb8sraAH5JM5WTpz0X0z',
-  '0029Vb84TR9IXnltkyhYEC3R'
+  'https://whatsapp.com/channel/0029Vb8HAPYFsn0WcPu9Dx2Y'
 ];
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
