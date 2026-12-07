@@ -1,6 +1,6 @@
 
 <p align="center">
-  <img src="https://i.ibb.co/xxxx/your-unstoppable-logo.png" width="100%" />
+  <img src="https://raw.githubusercontent.com/mgazah/Cyntron-X/main/utils/bot_image.jpg" width="100%" />
 </p>
 
 <p align="center">
