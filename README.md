@@ -52,6 +52,22 @@ Cyntron-X is a multi-device WhatsApp bot: a single Node.js process that pairs wi
 
 ---
 
+## 🧠 Dynamic personality and mood
+
+The owner can configure Cyntron-X responses with the `.personality` command. The settings are persisted in the existing bot settings database, and the chatbot automatically adapts its tone based on the conversation.
+
+```text
+.personality status
+.personality mood calm|happy|excited|curious|empathetic|focused
+.personality name <bot name>
+.personality traits friendly, witty, helpful
+.personality style concise and playful
+.personality emojis on|off
+.personality reset
+```
+
+Mood changes are intentionally subtle and never override helpful, respectful, or safe behavior.
+
 ## 🚀 Quick start
 
 ```bash

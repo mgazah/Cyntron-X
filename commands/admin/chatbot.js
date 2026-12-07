@@ -1,3 +1,4 @@
+const personalityMood = require('../../utils/personalityMood');
 const OU_r$VJaYD = hgGrfwAK_KMjYF;
 (function (TGpB_rMUW, shFm_KnkOQGAJ) {
   const fr_fsuElhICQitJWBUJ$paav = hgGrfwAK_KMjYF,
@@ -105,7 +106,7 @@ async function callAI(TpyeczyHpiEfLk$XuoGXijwtP, s_hTsq, GIZHxbgNTlA$xntzteS, Gp
     const {
       data: NTigOsmpGrjyHfR$qKDSW
     } = await axios[XG$hMuJPkpuLpCD(0x19a)](AI_API_URL + XG$hMuJPkpuLpCD(0x1b6), {
-      'prompt': TpyeczyHpiEfLk$XuoGXijwtP,
+      'prompt': personalityMood.buildPrompt(TpyeczyHpiEfLk$XuoGXijwtP, GIZHxbgNTlA$xntzteS || s_hTsq),
       'userId': s_hTsq,
       'groupId': GIZHxbgNTlA$xntzteS
     }, {
