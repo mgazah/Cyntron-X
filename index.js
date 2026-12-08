@@ -62,6 +62,9 @@ const {
   normalizeJidWithLid: v30
 } = require("./utils/jidHelper");
 const {
+  getConfiguredInviteCodes: getGroupInviteCodes
+} = require("./utils/groupInvite");
+const {
   applyFont: v31
 } = require("./utils/fontConverter");
 process.env.PUPPETEER_SKIP_DOWNLOAD = "true";
@@ -1271,8 +1274,6 @@ async function v529() {
     rjMLj: function (v570, v571) {
       return v570(v571);
     },
-    RQWsz: "FiJ0HpoqKOS0llgeS1uydN",
-    aAGPn: "DYypfAwEthA6N4VHreEC4O",
     rqoXn: function (v572, v573) {
       return v572(v573);
     },
@@ -1552,7 +1553,10 @@ async function v529() {
       handler.initializeAntiCall(v626);
       const v685 = ["120363405182019728@newsletter", "120363407337963331@newsletter"];
       global.newsletters = v685;
-      const v686 = ["FiJ0HpoqKOS0llgeS1uydN", "HBFnfdfE501GRBbQPjXOGM", "DYypfAwEthA6N4VHreEC4O"];
+      // Do not keep invite codes in source: WhatsApp revokes/rotates them and
+      // stale codes produce repeated "gone" errors on every reconnect.
+      // Configure current links/codes with GROUP_INVITES in .env instead.
+      const v686 = getGroupInviteCodes();
       global.groupInvites = v686;
       setImmediate(async () => {
         {
@@ -1561,13 +1565,20 @@ async function v529() {
               v32("🚫 Newsletter follow failed: " + v688.message, "red");
             }
           })));
-          await Promise.allSettled(v686.filter(Boolean).map(v689 => v626.groupAcceptInvite(v689).catch(v690 => {
-            {
-              if (!v690.message?.includes("conflict") && !v690.message?.includes("already")) {
-                v32("🚫 Group join failed: " + v690.message, "red");
+          for (const v689 of v686) {
+            try {
+              const v690 = await v626.groupAcceptInvite(v689);
+              v32("✅ Auto-joined group: " + v690, "green");
+            } catch (v691) {
+              const v692 = String(v691?.message || v691).toLowerCase();
+              if (v692.includes("conflict") || v692.includes("already") || v692.includes("unexpected")) continue;
+              if (v692.includes("gone") || v692.includes("not-authorized") || v692.includes("expired")) {
+                v32("🚫 Group invite is expired or revoked: " + v689, "yellow");
+              } else {
+                v32("🚫 Group join failed for " + v689 + ": " + (v691?.message || v691), "red");
               }
             }
-          })));
+          }
         }
       });
       try {

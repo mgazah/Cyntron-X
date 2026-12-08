@@ -86,6 +86,7 @@ npm start
 |---|---|---|
 | `SESSION_ID` | ✅ | WhatsApp pairing session, format `Cyntron-X:~<base64>` |
 | `PREFIX` | — | Command prefix (default `.`) |
+| `GROUP_INVITES` | — | Comma/newline-separated current group invite URLs or codes for automatic joining |
 | `PORT` | — | HTTP port for hosts that inject one |
 | `IMGBB_API_KEY` | — | Image uploads used by some commands |
 | `NVIDIA_API_KEY` | — | AI commands that call NVIDIA endpoints |
