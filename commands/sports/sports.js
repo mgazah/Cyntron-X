@@ -1,20 +1,109 @@
 /**
- * Sport Commands — Powered by Keith API (ravenn.site/sports)
+ * Sport Commands — Powered by TheSportsDB's public v1 API
  */
 
 const axios = require('axios');
-const BASE = 'https://apiskeith2-production-ec66.up.railway.app';
-async function keithApi(endpoint, params = {}) {
-  const url = `${BASE}${endpoint}`;
-  const {
-    data
-  } = await axios.get(url, {
+
+// The old Keith/Railway service was retired and now returns 404 for every route.
+// TheSportsDB v1 keeps the same public, no-key access model needed by this bot.
+const SPORTSDB_BASE = 'https://www.thesportsdb.com/api/v1/json';
+const SPORTSDB_KEY = process.env.SPORTSDB_API_KEY || '123';
+const LEAGUES = {
+  epl: 4328,
+  bundesliga: 4331,
+  euros: 4481,
+  laliga: 4335,
+  ligue1: 4334,
+  seriea: 4332,
+  ucl: 4480,
+  worldcup: 4429
+};
+
+const currentSeason = () => {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  return now.getUTCMonth() >= 6 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+};
+
+const eventToMatch = event => ({
+  homeTeam: event.strHomeTeam || event.homeTeam || '?',
+  awayTeam: event.strAwayTeam || event.awayTeam || '?',
+  score: event.intHomeScore != null && event.intAwayScore != null
+    ? `${event.intHomeScore} - ${event.intAwayScore}`
+    : '',
+  date: event.dateEvent || event.strTimestamp || '',
+  matchday: event.intRound || '',
+  status: event.strStatus || '',
+  winner: event.strWinner || ''
+});
+
+const tableToStanding = row => ({
+  position: row.intRank || row.position || '',
+  team: row.strTeam || row.team || row.name || '?',
+  played: row.intPlayedGames ?? row.played ?? 0,
+  won: row.intWin ?? row.won ?? 0,
+  draw: row.intDraw ?? row.draw ?? 0,
+  lost: row.intLoss ?? row.lost ?? 0,
+  goalsFor: row.intGoalsFor ?? row.goalsFor ?? 0,
+  goalsAgainst: row.intGoalsAgainst ?? row.goalsAgainst ?? 0,
+  goalDifference: row.intGoalDifference ?? row.goalDifference ?? '',
+  points: row.intPoints ?? row.points ?? 0
+});
+
+async function sportsApi(path, params = {}) {
+  const { data } = await axios.get(`${SPORTSDB_BASE}/${SPORTSDB_KEY}/${path}`, {
     params,
-    timeout: 30000
+    timeout: 30000,
+    headers: { 'User-Agent': 'Cyntron-X sports command' }
   });
-  if (!data) throw new Error('No response from API');
-  if (data.status === false) throw new Error(data.error || data.message || 'API error');
-  return data.result !== undefined ? data.result : data;
+  if (!data || data.error) throw new Error(data?.error || 'No response from sports API');
+  return data;
+}
+
+async function keithApi(endpoint, params = {}) {
+  const q = params.q;
+  if (endpoint === '/sport/playersearch') return (await sportsApi('searchplayers.php', { p: q })).player || [];
+  if (endpoint === '/sport/teamsearch') return (await sportsApi('searchteams.php', { t: q })).teams || [];
+  if (endpoint === '/sport/venuesearch') return (await sportsApi('searchvenues.php', { v: q })).venues || [];
+  if (endpoint === '/sport/gameevents') {
+    const events = (await sportsApi('searchevents.php', { e: String(q).replace(/\s+vs\s+/i, '_vs_').replace(/\s+/g, '_') })).event || [];
+    return events.map(eventToMatch);
+  }
+
+  const leagueMatch = endpoint.match(/^\/(epl|bundesliga|euros|laliga|ligue1|seriea|ucl)\/(.+)$/);
+  if (leagueMatch) {
+    const [, league, action] = leagueMatch;
+    const id = LEAGUES[league];
+    if (action === 'upcomingmatches') {
+      const events = (await sportsApi('eventsnextleague.php', { id })).events || [];
+      return { upcomingMatches: events.map(eventToMatch), competition: league.toUpperCase() };
+    }
+    if (action === 'matches') {
+      const events = (await sportsApi('eventspastleague.php', { id })).events || [];
+      return { matches: events.map(eventToMatch), competition: league.toUpperCase() };
+    }
+    if (action === 'standings') {
+      const standings = (await sportsApi('lookuptable.php', { l: id, s: currentSeason() })).table || [];
+      return { standings: standings.map(tableToStanding), competition: league.toUpperCase() };
+    }
+    if (action === 'scorers') {
+      throw new Error('Top scorers are not available on TheSportsDB\'s free API');
+    }
+  }
+
+  if (endpoint.startsWith('/fifa/')) {
+    if (endpoint === '/fifa/upcomingmatches') {
+      const events = (await sportsApi('eventsnextleague.php', { id: LEAGUES.worldcup })).events || [];
+      return { upcomingMatches: events.map(eventToMatch), competition: 'FIFA World Cup' };
+    }
+    if (endpoint === '/fifa/matches') {
+      const events = (await sportsApi('eventspastleague.php', { id: LEAGUES.worldcup })).events || [];
+      return { matches: events.map(eventToMatch), competition: 'FIFA World Cup' };
+    }
+    throw new Error('FIFA standings and scorers are not available from the free sports provider');
+  }
+
+  throw new Error('This sports command is unavailable because its provider requires a live-score/news/betting feed');
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -65,11 +154,11 @@ function fmtPlayers(result) {
   if (!arr.length) return '_No players found_';
   return arr.slice(0, 10).map((p, i) => {
     let t = `*${i + 1}. ${p.name || p.strPlayer || 'Unknown'}*\n`;
-    if (p.team) t += `   🏟️ Team: ${p.team}\n`;
+    if (p.team || p.strTeam) t += `   🏟️ Team: ${p.team || p.strTeam}\n`;
     if (p.sport) t += `   🏅 Sport: ${p.sport}\n`;
     if (p.nationality) t += `   🌍 Nationality: ${p.nationality}\n`;
     if (p.position) t += `   📍 Position: ${p.position}\n`;
-    if (p.birthDate) t += `   🎂 Born: ${p.birthDate}\n`;
+    if (p.birthDate || p.dateBorn) t += `   🎂 Born: ${p.birthDate || p.dateBorn}\n`;
     if (p.status) t += `   ✅ Status: ${p.status}\n`;
     return t;
   }).join('\n');
@@ -78,14 +167,14 @@ function fmtTeams(result) {
   const arr = Array.isArray(result) ? result : [];
   if (!arr.length) return '_No teams found_';
   return arr.slice(0, 5).map((t, i) => {
-    let s = `*${i + 1}. ${t.name || 'Unknown'}*\n`;
+    let s = `*${i + 1}. ${t.name || t.strTeam || 'Unknown'}*\n`;
     if (t.league) s += `   🏆 League: ${t.league}\n`;
     if (t.sport) s += `   🏅 Sport: ${t.sport}\n`;
-    if (t.stadium) s += `   🏟️ Stadium: ${t.stadium}\n`;
+    if (t.stadium || t.strStadium) s += `   🏟️ Stadium: ${t.stadium || t.strStadium}\n`;
     if (t.stadiumCapacity) s += `   👥 Capacity: ${Number(t.stadiumCapacity).toLocaleString()}\n`;
-    if (t.location) s += `   📍 Location: ${t.location}\n`;
-    if (t.country) s += `   🌍 Country: ${t.country}\n`;
-    if (t.formedYear) s += `   📅 Founded: ${t.formedYear}\n`;
+    if (t.location || t.strLocation) s += `   📍 Location: ${t.location || t.strLocation}\n`;
+    if (t.country || t.strCountry) s += `   🌍 Country: ${t.country || t.strCountry}\n`;
+    if (t.formedYear || t.intFormedYear) s += `   📅 Founded: ${t.formedYear || t.intFormedYear}\n`;
     if (t.social?.website) s += `   🌐 ${t.social.website}\n`;
     if (t.description) s += `   📝 ${String(t.description).slice(0, 200).trim()}...\n`;
     return s;
@@ -95,10 +184,10 @@ function fmtVenues(result) {
   const arr = Array.isArray(result) ? result : [];
   if (!arr.length) return '_No venues found_';
   return arr.slice(0, 5).map((v, i) => {
-    let s = `*${i + 1}. ${v.name || 'Unknown'}*\n`;
+    let s = `*${i + 1}. ${v.name || v.strVenue || 'Unknown'}*\n`;
     if (v.sport) s += `   🏅 Sport: ${v.sport}\n`;
     if (v.capacity) s += `   👥 Capacity: ${Number(v.capacity).toLocaleString()}\n`;
-    if (v.location) s += `   📍 Location: ${v.location}\n`;
+    if (v.location || v.strLocation) s += `   📍 Location: ${v.location || v.strLocation}\n`;
     if (v.country) s += `   🌍 Country: ${v.country}\n`;
     if (v.description) s += `   📝 ${String(v.description).slice(0, 200).trim()}...\n`;
     return s;
@@ -151,8 +240,8 @@ function fmtScorers(result) {
   const rows = arr.slice(0, 20).map((s, i) => {
     const rank = s.rank || s.position || i + 1;
     const player = s.player || s.name || s.strPlayer || '?';
-    const team = s.team || s.club || '';
-    const goals = s.goals ?? s.scored ?? s.numberOfGoals ?? '?';
+    const team = s.team || s.club || s.strTeam || '';
+    const goals = s.goals ?? s.scored ?? s.numberOfGoals ?? s.intGoals ?? '?';
     const assists = s.assists ?? '';
     let t = `*${rank}.* ⚽ ${player}${team ? ` (${team})` : ''}\n`;
     t += `    Goals: *${goals}*${assists !== '' ? ` │ Assists: ${assists}` : ''}\n`;
@@ -339,7 +428,7 @@ async function leagueHandler(sock, msg, args, extra, label, endpoints) {
   const sub = (args[0] || '').toLowerCase();
   const validSubs = Object.keys(endpoints);
   if (!sub || !validSubs.includes(sub)) {
-    return send(sock, msg, `┏━━『 ${label} 』━━\n\n` + `Usage: .${extra.command} <option>\n\n` + `Options:\n` + validSubs.map(s => `  • *${s}*`).join('\n') + `\n\n┗━━━━━━━━━━━━━━━━`);
+    return send(sock, msg, `┏━━『 ${label} 』━━\n\n` + `Usage: .${extra.command || 'league'} <option>\n\n` + `Options:\n` + validSubs.map(s => `  • *${s}*`).join('\n') + `\n\n┗━━━━━━━━━━━━━━━━`);
   }
   await react(sock, msg, '⏳');
   try {

@@ -2,7 +2,32 @@
  * Google Search Command
  */
 
-const fetchJSON = async url => (await fetch(url)).json();
+const cheerio = require('cheerio');
+const fetchJSON = async url => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
+const fetchNewsRSS = async query => {
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en&gl=US&ceid=US:en`;
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'Cyntron-X news command' }
+  });
+  if (!response.ok) throw new Error(`Google News RSS returned HTTP ${response.status}`);
+  const xml = await response.text();
+  const $ = cheerio.load(xml, { xmlMode: true });
+  return $('item').toArray().map(item => {
+    const node = $(item);
+    const description = cheerio.load(node.find('description').text()).text().replace(/\s+/g, ' ').trim();
+    return {
+      title: node.find('title').text().trim(),
+      source: node.find('source').text().trim(),
+      date: node.find('pubDate').text().trim(),
+      url: node.find('link').text().trim(),
+      description
+    };
+  });
+};
 const react = (sock, msg, emoji) => sock.sendMessage(msg.key.remoteJid, {
   react: {
     text: emoji,
@@ -155,14 +180,14 @@ module.exports = [{
     await react(sock, msg, '📰');
     await extra.reply('⏳ *Fetching latest news...*');
     try {
-      const data = await fetchJSON(`https://api.giftedtech.co.ke/api/search/googlenews?apikey=gifted&q=${encodeURIComponent(query)}`);
-      if (!data.success || !data.results?.length) {
+      const articles = await fetchNewsRSS(query);
+      if (!articles.length) {
         await react(sock, msg, '❌');
         return extra.reply(`❌ No news found for *"${query}"*`);
       }
-      const articles = data.results.slice(0, 5);
+      const results = articles.slice(0, 5);
       let text = `📰 *Google News*\n` + `🔍 Topic: *${query}*\n\n` + `━━━━━━━━━━━━━━━━━━\n\n`;
-      articles.forEach((a, i) => {
+      results.forEach((a, i) => {
         text += `*${i + 1}. ${a.title || 'No Title'}*\n` + `🗞️ ${a.source || 'Unknown Source'}\n` + `📅 ${a.date || a.published || 'N/A'}\n` + `🔗 ${a.url || a.link || 'N/A'}\n\n`;
       });
       text += `━━━━━━━━━━━━━━━━━━\n_Powered by Google News_`;
