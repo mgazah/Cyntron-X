@@ -27,10 +27,12 @@ function ffmpeg(buffer, args = [], ext = '', ext2 = '') {
       let tmp = path.join(tempDir, Date.now() + '.' + ext);
       let out = tmp + '.' + ext2;
       await fs.promises.writeFile(tmp, buffer);
-      spawn(ffmpegBin, ['-y', '-i', tmp, ...args, out]).on('error', reject).on('close', async code => {
+      spawn(ffmpegBin, ['-y', '-i', tmp, ...args, out])
+        .on('error', reject)
+        .on('close', async code => {
         try {
           await fs.promises.unlink(tmp);
-          if (code !== 0) return reject(code);
+          if (code !== 0) return reject(new Error(`ffmpeg exited with code ${code}`));
           resolve(await fs.promises.readFile(out));
           await fs.promises.unlink(out);
         } catch (e) {

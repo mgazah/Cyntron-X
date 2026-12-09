@@ -33,7 +33,12 @@ async function findVideo(query) {
   }
 
   const search = await yts(query);
-  return search?.videos?.[0];
+  return search?.videos?.[0] || {
+    // The audio provider can resolve a title directly when yt-search is blocked.
+    url: query,
+    title: query,
+    seconds: 0
+  };
 }
 
 async function execute(sock, msg, args, extra) {

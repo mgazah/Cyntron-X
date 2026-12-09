@@ -16,7 +16,7 @@ module.exports = {
   usage: '.video <video name or URL>',
 
   async execute(sock, msg, args, extra) {
-    const chatId = msg.key.remoteJid;
+    const chatId = extra?.from || msg.key.remoteJid;
     const query = args.join(' ').trim();
 
     if (!query) {

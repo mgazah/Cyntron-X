@@ -19,6 +19,7 @@ const {
   getTempDir,
   deleteTempFile
 } = require('../../utils/tempManager');
+const { resolveQuoted } = require('../../utils/quotedMedia');
 
 // Max file size: 50MB
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -62,15 +63,16 @@ module.exports = {
       let targetMessage = msg;
 
       // If the message is a reply, the target media is in the quoted message
-      if (msg.message?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        const quotedInfo = msg.message.extendedTextMessage.contextInfo;
+      const quoted = resolveQuoted(msg);
+      if (quoted) {
+        const quotedInfo = quoted.ctx;
         targetMessage = {
           key: {
             remoteJid: extra.from,
             id: quotedInfo.stanzaId,
             participant: quotedInfo.participant
           },
-          message: quotedInfo.quotedMessage
+          message: quoted.quotedMessage
         };
       }
       const mediaInfo = resolveMedia(targetMessage);

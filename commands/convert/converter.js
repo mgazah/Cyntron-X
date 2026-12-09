@@ -10,27 +10,21 @@ const {
 const {
   webp2mp4
 } = require('../../utils/webp2mp4');
+const { resolveQuoted } = require('../../utils/quotedMedia');
 const TEMP_DIR = path.join(os.tmpdir(), 'cyntron-x-conv');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, {
   recursive: true
 });
 async function downloadQuoted(sock, msg) {
-  const ctx = msg.message?.extendedTextMessage?.contextInfo;
-  if (!ctx?.quotedMessage) return null;
-  const fullQuoted = {
-    key: {
-      remoteJid: ctx.remoteJid || msg.key.remoteJid,
-      fromMe: false,
-      id: ctx.stanzaId,
-      participant: ctx.participant
-    },
-    message: ctx.quotedMessage
-  };
+  const resolved = resolveQuoted(msg);
+  if (!resolved) return null;
+  const { fullQuoted, quotedMessage } = resolved;
   return {
     buffer: await downloadMediaMessage(fullQuoted, 'buffer', {}, {
-      logger: undefined
+      logger: undefined,
+      reuploadRequest: sock.updateMediaMessage
     }),
-    quotedMsg: ctx.quotedMessage
+    quotedMsg: quotedMessage
   };
 }
 module.exports = [{
@@ -44,8 +38,8 @@ module.exports = [{
     react
   }) {
     const chatId = msg.key.remoteJid;
-    const ctx = msg.message?.extendedTextMessage?.contextInfo;
-    if (!ctx?.quotedMessage?.videoMessage) {
+    const quoted = resolveQuoted(msg);
+    if (!quoted?.quotedMessage?.videoMessage) {
       return reply('❌ Reply to a *video* to extract its audio.');
     }
     await react('🎵');
@@ -77,8 +71,8 @@ module.exports = [{
     react
   }) {
     const chatId = msg.key.remoteJid;
-    const ctx = msg.message?.extendedTextMessage?.contextInfo;
-    if (!ctx?.quotedMessage?.stickerMessage) {
+    const quoted = resolveQuoted(msg);
+    if (!quoted?.quotedMessage?.stickerMessage) {
       return reply('❌ Reply to an *animated sticker* to convert it to video.');
     }
     await react('🎬');
