@@ -1,10 +1,15 @@
+const ownerNumbers = (process.env.OWNER_NUMBER === undefined ? '254116368398' : process.env.OWNER_NUMBER)
+  .split(/[;,\s]+/)
+  .map(value => value.replace(/\D/g, ''))
+  .filter(Boolean);
+
 module.exports = {
-  ownerNumber: ['254116368398'],
+  ownerNumber: ownerNumbers,
   ownerName: ['UNSTOPPABLE'],
   botName: 'Cyntron-X',
   prefix: '.',
   version: '2.0.1',
-  sessionName: '',
+  sessionName: process.env.SESSION_NAME || '',
   sessionID: process.env.SESSION_ID || '',
   newsletterJid: '',
   AI_API_URL: process.env.AI_API_URL || '',

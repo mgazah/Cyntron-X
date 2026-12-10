@@ -215,6 +215,24 @@ async function deliver(s, sock) {
   JSON.parse(creds); // throws if the file is incomplete
   const sessionId = SESSION_PREFIX + Buffer.from(creds, 'utf8').toString('base64');
 
+  // Optional: register the new account with a running Cyntron-X manager.
+  // If this is not configured, the existing SESSION_ID delivery still works.
+  if (process.env.BOT_MANAGER_URL) {
+    try {
+      const response = await fetch(`${process.env.BOT_MANAGER_URL.replace(/\/$/, '')}/api/sessions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(process.env.BOT_MANAGER_TOKEN ? { authorization: `Bearer ${process.env.BOT_MANAGER_TOKEN}` } : {})
+        },
+        body: JSON.stringify({ sessionId, ownerNumber: sock.user?.id?.split(':')[0]?.replace(/\D/g, '') || '' })
+      });
+      if (!response.ok) console.error(`[pairing] manager registration failed with HTTP ${response.status}`);
+    } catch (error) {
+      console.error(`[pairing] manager registration failed: ${error?.message || error}`);
+    }
+  }
+
   const self = jidNormalizedUser(sock.user.id);
   const sent = await sock.sendMessage(self, { text: sessionId });
   await sock.sendMessage(

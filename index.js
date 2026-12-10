@@ -169,9 +169,10 @@ const {
   getSession: v56,
   clearSession: v57
 } = require("./database");
+const v84RuntimeDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : __dirname;
 const v58 = path.join(__dirname, config.sessionName || "session");
 const v59 = path.join(v58, "creds.json");
-const v60 = path.join(__dirname, "login.json");
+const v60 = path.join(v84RuntimeDir, "login.json");
 const v61 = path.join(process.cwd(), ".env");
 if (!fs.existsSync(v61)) {
   const v62 = ["# Cyntron-X — Environment Variables", "# Paste your session ID here after first login using .getsession", "SESSION_ID=", "", "# Optional: override bot port (default 5000)", "# PORT=5000"].join("\n");
@@ -179,6 +180,9 @@ if (!fs.existsSync(v61)) {
   v32("[ .env ] No .env file found — created with default template.", "green");
 }
 function v63() {
+  if (process.env.CYNTRON_WORKER === "1") {
+    return "";
+  }
   try {
     if (!fs.existsSync(v61)) {
       return "";
@@ -205,8 +209,8 @@ const v84 = v63();
 if (v84) {
   process.env.SESSION_ID = v84;
 }
-const v85 = path.join(__dirname, "message_backup.json");
-const v86 = path.join(__dirname, "sessionErrorCount.json");
+const v85 = path.join(v84RuntimeDir, "message_backup.json");
+const v86 = path.join(v84RuntimeDir, "sessionErrorCount.json");
 global.messageBackup = {};
 function v87() {
   const v88 = {
@@ -1028,6 +1032,9 @@ async function v413() {
   }
 }
 function v423() {
+  if (process.env.CYNTRON_WORKER === "1") {
+    return;
+  }
   const v424 = {
     SHqvK: function (v425, v426) {
       return v425 === v426;

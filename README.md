@@ -78,7 +78,15 @@ cp .env.example .env      # then paste your SESSION_ID
 npm start
 ```
 
-`npm start` runs `node index.js`. Use `npm run dev` for nodemon.
+`npm start` runs `node multi-session-manager.js`. Use `node index.js` to run one worker directly.
+
+### Multi-session mode
+
+The default `npm start` command now runs `multi-session-manager.js`. It starts one isolated worker per account under `sessions/<account-id>/`. Each worker has its own Baileys auth files, JSON database, owner number, and reconnect state.
+
+Set a strong `MANAGER_TOKEN` on the bot host. To register a newly paired account automatically, set `BOT_MANAGER_URL` and `BOT_MANAGER_TOKEN` on the pairing server to the bot manager URL and the same token. The pairing server will then register the account after WhatsApp confirms the link.
+
+For an existing single-session deployment, run `node index.js` directly or register its `SESSION_ID` through the manager API.
 
 ### Required environment
 

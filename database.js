@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const config = require("./config");
-const v1 = path.join(__dirname, "database");
+const v1 = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "database");
 const v2 = path.join(v1, "groups.json");
 const v3 = path.join(v1, "users.json");
 const v4 = path.join(v1, "warnings.json");
