@@ -1,19 +1,18 @@
 # Cyntron-X command update deck
 
-`Cyntron-X_Command_Update_Specification.pptx` is the implementation deck for the command pack requested for Cyntron-X. It covers 18 commands and one automatic feature.
+`Cyntron-X_Command_Update_Specification.pptx` is the implementation deck for the command pack requested for Cyntron-X. It covers 15 commands and one automatic feature.
 
 ## Contents
 
 | Slide | Subject |
 |---|---|
 | 1 | Cover |
-| 2 | Command map: usernames, status, scheduling, reports, stickers, protection |
+| 2 | Command map: usernames, status, reports, stickers, protection |
 | 3 | `.setusername` `.myusername` `.delusername` `.checkusername` `.togroupstatus` `.tochannelstatus` |
-| 4 | `.schedulemsg` `.schedules` `.unschedule` |
-| 5 | `.report` `.reportuser` `.reportgroup` `.reportcontact` `.reportblock` |
-| 6 | `.stickerpack` `.antiban` `.groupguard` `.presence` |
-| 7 | Fully automatic anti view once |
-| 8 | Rollout checklist |
+| 4 | `.report` `.reportuser` `.reportgroup` `.reportcontact` `.reportblock` |
+| 5 | `.stickerpack` `.antiban` `.groupguard` `.presence` |
+| 6 | Fully automatic anti view once |
+| 7 | Rollout checklist |
 
 ## Command inventory
 
@@ -21,7 +20,6 @@
 |---|---|---|
 | Usernames | `.setusername` `.myusername` `.delusername` `.checkusername` | 4 |
 | Status | `.togroupstatus` `.tochannelstatus` | 2 |
-| Scheduling | `.schedulemsg` `.schedules` `.unschedule` | 3 |
 | Reports and vCards | `.report` `.reportuser` `.reportgroup` `.reportcontact` `.reportblock` | 5 |
 | Sticker packs | `.stickerpack` | 1 |
 | Protection and presence | `.antiban` `.groupguard` `.presence` | 3 |
