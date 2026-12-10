@@ -115,11 +115,21 @@ Deploy configs are already in the repo: `Procfile` (Heroku), `app.json` (Heroku 
 | Platform | How |
 |---|---|
 | **Render** | New → Blueprint → point at this repo (`render.yaml`) |
-| **Railway** | New project → Deploy from GitHub (`railway.json`) |
+| **Railway** | New project → Deploy the bot from GitHub (`railway.json`), then add the pairing API and pairing-site services using the roots below |
 | **Heroku** | `heroku create && git push heroku main`, set `SESSION_ID` |
 | **Koyeb / Replit / panel** | Start command `node index.js`, Node 18+ |
 
 Set `SESSION_ID` **before** the first boot, otherwise the process exits waiting for a pairing code.
+
+### Railway: bot + pairing site in one project
+
+Railway should contain three services from this repository:
+
+1. **Cyntron-X bot** — root directory `/`, start command `node multi-session-manager.js` (or `npm start`). Add `MANAGER_TOKEN` and keep the generated bot domain private unless you need the manager API.
+2. **Pairing API** — root directory `/pairing-server`, start command `npm start`, health check `/health`. Add `ALLOWED_ORIGINS` with the public HTTPS URL of the pairing-site service, plus `BOT_MANAGER_URL` set to the bot service's public HTTPS URL and `BOT_MANAGER_TOKEN` equal to the bot's `MANAGER_TOKEN`.
+3. **Pairing site** — root directory `/pairing-site`, start command `npm start`. Add `PAIRING_API_URL` with the public HTTPS URL of the pairing API service.
+
+Generate a public domain for the pairing-site and pairing API services. After the domains exist, update `ALLOWED_ORIGINS` on the pairing API and redeploy it. The pairing API can then register linked accounts directly with the bot manager; no session string needs to be pasted into Railway for each newly linked account.
 
 ---
 

@@ -13,12 +13,12 @@
  * PAIRING SERVER ADDRESS: change this one line when you deploy.
  *
  *   Local:     'http://localhost:8090'
- *   Deployed:  'https://your-pairing-server.onrender.com'
+ *   Deployed:  'https://your-pairing-api.up.railway.app'
  *
  * No trailing slash. Once the site is on Vercel (https) the
  * server address must be https too, or browsers will block it.
  * ============================================================ */
-var API_BASE_URL = 'https://cyntron-x-32qb.onrender.com';
+var API_BASE_URL = '__PAIRING_API_URL__';
 
 (function () {
   'use strict';
