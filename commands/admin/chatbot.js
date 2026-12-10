@@ -61,7 +61,9 @@ function hgGrfwAK_KMjYF(QiwMrLQzibtqIiTDLrKOd, eRgQV$VbRDbrpIXoeK) {
     return !AniHL ? (hgGrfwAK_KMjYF['kfeVVb'] === undefined && (hgGrfwAK_KMjYF['kfeVVb'] = !![]), GgXukxG$AnAwD = hgGrfwAK_KMjYF['TxpZCl'](GgXukxG$AnAwD), QiwMrLQzibtqIiTDLrKOd[ynbFAYMwI$PPlJ$O] = GgXukxG$AnAwD) : GgXukxG$AnAwD = AniHL, GgXukxG$AnAwD;
   }, hgGrfwAK_KMjYF(QiwMrLQzibtqIiTDLrKOd, eRgQV$VbRDbrpIXoeK);
 }
-fetchVersion();
+// Do not call the remote version endpoint while loading all commands.  A
+// failed optional API request must never prevent the WhatsApp bot from
+// starting; the chatbot itself can continue using its configured version.
 function getPrivate() {
   const MuGpLzwVEVUxaVxb = OU_r$VJaYD;
   return database[MuGpLzwVEVUxaVxb(0x181)](MuGpLzwVEVUxaVxb(0x21b)) ?? ![];
