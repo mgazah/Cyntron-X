@@ -4,7 +4,7 @@ services:
     name: cyntron-x
     runtime: node
     plan: free
-    buildCommand: npm install --legacy-peer-deps
+    buildCommand: npm ci --omit=dev --no-audit --no-fund
     startCommand: node multi-session-manager.js
     autoDeploy: true
     healthCheckPath: /health
@@ -24,7 +24,7 @@ services:
     runtime: node
     plan: free
     rootDir: pairing-server
-    buildCommand: npm install --omit=dev
+    buildCommand: npm ci --omit=dev --no-audit --no-fund
     startCommand: npm start
     autoDeploy: true
     healthCheckPath: /health
@@ -53,7 +53,7 @@ services:
     runtime: node
     plan: free
     rootDir: pairing-site
-    buildCommand: npm install --omit=dev
+    buildCommand: npm install --omit=dev --no-audit --no-fund
     startCommand: npm start
     autoDeploy: true
     healthCheckPath: /

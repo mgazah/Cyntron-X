@@ -20,7 +20,7 @@ module.exports = {
       return extra.reply('🎙️ Auto Recording set to *ON*');
     }
     if (sub === 'off') {
-      if (current === 'recording') setMode('off');
+      setMode('off');
       return extra.reply('🎙️ Auto Recording set to *OFF*');
     }
     return extra.reply('⚠️ Usage: .autorecording on/off');

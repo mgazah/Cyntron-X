@@ -20,7 +20,7 @@ module.exports = {
       return extra.reply('✅ Auto Typing turned ON');
     }
     if (sub === 'off') {
-      if (current === 'typing') setMode('off');
+      setMode('off');
       return extra.reply('❌ Auto Typing turned OFF');
     }
     return extra.reply('⚠️ Usage: .autotyping on/off');

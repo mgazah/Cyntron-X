@@ -640,22 +640,6 @@ const handleMessage = async (sock, msg) => {
     : _rawSender;
     const isGroup = _isGroupJid;
 
-    // ── Presence on ANY incoming message (DM or group, never bot's own) ──────
-    if (!msg.key.fromMe) {
-      try {
-        const {
-          getMode
-        } = require('./utils/presenceSettings');
-        const _pm = getMode();
-        if (_pm === 'recording' || _pm === 'recordtype') {
-          sock.sendPresenceUpdate('recording', from).catch(() => {});
-        } else if (_pm === 'typing') {
-          sock.sendPresenceUpdate('composing', from).catch(() => {});
-        }
-      } catch (_pErr) {}
-    }
-    // ─────────────────────────────────────────────────────────────────────────
-
     // ── Auto Read (blue-tick) on ANY incoming message ─────────────────────────
     if (!msg.key.fromMe) {
       try {
@@ -1304,7 +1288,8 @@ const handleMessage = async (sock, msg) => {
       const {
         getMode
       } = require('./utils/presenceSettings');
-      const presenceMode = getMode();
+      const storedMode = getMode();
+      const presenceMode = storedMode !== 'off' ? storedMode : config.autoRecordType ? 'recordtype' : config.autoRecording ? 'recording' : config.autoTyping ? 'typing' : 'off';
       if (presenceMode === 'recordtype') {
         await sock.sendPresenceUpdate('recording', from);
         await new Promise(r => setTimeout(r, 1500));

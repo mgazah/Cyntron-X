@@ -5,6 +5,11 @@
 const fs = require('fs');
 const path = require('path');
 
+// index.js normally initializes this global first, but the loader is also used
+// independently by tests and tooling.
+if (!global.__CORE__) global.__CORE__ = path.join(__dirname, '..');
+if (!global.__ROOT__) global.__ROOT__ = global.__CORE__;
+
 // Load all commands
 const loadCommands = () => {
   const commands = new Map();

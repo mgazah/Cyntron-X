@@ -20,7 +20,7 @@ module.exports = {
       return extra.reply('🎙️⌨️ Auto Record+Type set to *ON*');
     }
     if (sub === 'off') {
-      if (current === 'recordtype') setMode('off');
+      setMode('off');
       return extra.reply('🎙️⌨️ Auto Record+Type set to *OFF*');
     }
     return extra.reply('⚠️ Usage: .autorecordtype on/off');
