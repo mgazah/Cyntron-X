@@ -1,20 +1,14 @@
+
 {
   "name": "Cyntron-X",
-  "description": "Professional WhatsApp Bot with auto-session authentication",
-  "repository": "https://github.com/mgazah/Cyntron-X",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "npm install"
+    "buildCommand": "npm ci --omit=dev --no-audit --no-fund"
   },
   "deploy": {
-    "startCommand": "node index.js",
+    "startCommand": "node multi-session-manager.js",
+    "healthcheckPath": "/health",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 10
-  },
-  "variables": {
-    "SESSION_ID": {
-      "description": "REQUIRED: Your session ID. Must begin with 'Cyntron-X:~'",
-      "required": true
-    }
   }
 }
