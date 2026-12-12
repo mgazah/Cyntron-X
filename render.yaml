@@ -1,13 +1,67 @@
 services:
+  # WhatsApp bot / multi-session manager.
   - type: web
     name: cyntron-x
     runtime: node
     plan: free
     buildCommand: npm install --legacy-peer-deps
-    startCommand: node index.js
+    startCommand: node multi-session-manager.js
     autoDeploy: true
+    healthCheckPath: /health
     envVars:
-      - key: SESSION_ID
-        value: Cyntron-X:~<base64>  # Replace with your actual session string
       - key: NODE_VERSION
         value: 20
+      - key: PORT
+        value: 10000
+      - key: MANAGER_TOKEN
+        generateValue: true
+      - key: PREFIX
+        value: .
+
+  # Temporary WhatsApp linking API used by the pairing site.
+  - type: web
+    name: cyntron-x-pairing-api
+    runtime: node
+    plan: free
+    rootDir: pairing-server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: cyntron-x-pairing-site
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: BOT_MANAGER_URL
+        fromService:
+          type: web
+          name: cyntron-x
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: BOT_MANAGER_TOKEN
+        fromService:
+          type: web
+          name: cyntron-x
+          envVarKey: MANAGER_TOKEN
+
+  # Public frontend. Its API URL is injected at runtime by pairing-site/server.js.
+  - type: web
+    name: cyntron-x-pairing-site
+    runtime: node
+    plan: free
+    rootDir: pairing-site
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    autoDeploy: true
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: PAIRING_API_URL
+        fromService:
+          type: web
+          name: cyntron-x-pairing-api
+          envVarKey: RENDER_EXTERNAL_URL

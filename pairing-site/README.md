@@ -32,4 +32,10 @@ var API_BASE_URL = 'http://localhost:8090';
 
 It must be `https` once the site is deployed publicly, and the pairing server's `ALLOWED_ORIGINS` must include the site's URL.
 
+## Deploy on Render
+
+The repository root contains a `render.yaml` Blueprint with three services: `cyntron-x` (the bot manager), `cyntron-x-pairing-api` (the pairing API), and `cyntron-x-pairing-site` (this frontend). Deploy the Blueprint rather than deploying this directory alone. Render injects the API service URL into `PAIRING_API_URL` and allows the site origin through `ALLOWED_ORIGINS`.
+
+After the first deployment, open the pairing API's `/health` URL and confirm it returns JSON with `"status":"ok"`. If the site still shows “Bot offline”, inspect the pairing-site service logs and verify that `PAIRING_API_URL` is a full `https://...` URL with no trailing slash. Do not use the bot service URL as the pairing API URL.
+
 Design previews (no server needed): add `?preview=code`, `?preview=qr` or `?preview=linked` to the URL.
