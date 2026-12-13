@@ -5,8 +5,9 @@ const path = require('path');
 const zlib = require('zlib');
 
 const BUNDLE_VERSION = 2;
-const MAX_FILES = 500;
+const MAX_FILES = 10000;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 
 function assertSafeName(name) {
   if (typeof name !== 'string' || !name || name === '.' || name === '..' || path.basename(name) !== name) {
@@ -17,11 +18,14 @@ function assertSafeName(name) {
 function encodeFiles(files) {
   const entries = {};
   let count = 0;
+  let totalBytes = 0;
   for (const [name, value] of files) {
     assertSafeName(name);
     if (++count > MAX_FILES) throw new Error('Session contains too many files');
     const buffer = Buffer.isBuffer(value) ? value : Buffer.from(value);
     if (buffer.length > MAX_FILE_BYTES) throw new Error(`Session file is too large: ${name}`);
+    totalBytes += buffer.length;
+    if (totalBytes > MAX_TOTAL_BYTES) throw new Error('Session bundle is too large');
     entries[name] = buffer.toString('base64');
   }
   if (!entries['creds.json']) throw new Error('Session bundle is missing creds.json');
@@ -53,11 +57,14 @@ function decodeSessionBundle(input) {
     throw new Error('Unsupported session bundle format');
   }
   const files = new Map();
+  let totalBytes = 0;
   for (const [name, encoded] of Object.entries(parsed.files)) {
     assertSafeName(name);
     if (typeof encoded !== 'string') throw new Error(`Invalid session file: ${name}`);
     const value = Buffer.from(encoded, 'base64');
     if (value.length > MAX_FILE_BYTES) throw new Error(`Session file is too large: ${name}`);
+    totalBytes += value.length;
+    if (totalBytes > MAX_TOTAL_BYTES) throw new Error('Session bundle is too large');
     files.set(name, value);
   }
   if (!files.has('creds.json')) throw new Error('Session bundle is missing creds.json');
