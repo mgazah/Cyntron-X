@@ -26,7 +26,7 @@ Cyntron-X is a multi-device WhatsApp bot: a single Node.js process that pairs wi
 | Utils / engine | 33 modules in `utils/` |
 | Entry point | `index.js` · loader `handler.js` |
 | Runtime | Node.js **>= 18** |
-| Session | `SESSION_ID` env var (`Cyntron-X:~<base64>`) |
+| Session | `SESSION_ID` env var (`Cyntron-X:~<base64>` auth bundle) |
 
 ### Command categories
 
@@ -92,7 +92,7 @@ For an existing single-session deployment, run `node index.js` directly or regis
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `SESSION_ID` | ✅ | WhatsApp pairing session, format `Cyntron-X:~<base64>` |
+| `SESSION_ID` | ✅ | WhatsApp auth bundle, format `Cyntron-X:~<base64>`; includes `creds.json` and Signal/app-state keys |
 | `PREFIX` | — | Command prefix (default `.`) |
 | `GROUP_INVITES` | — | Comma/newline-separated current group invite URLs or codes for automatic joining |
 | `PORT` | — | HTTP port for hosts that inject one |
@@ -104,7 +104,7 @@ For an existing single-session deployment, run `node index.js` directly or regis
 | `AI_API_URL` / `AI_API_KEY` / `AI_BOT_ID` | — | `.chatbot` AI replies |
 | `PAIR_API` | — | pairing service used by `.pair` |
 
-Never commit `.env`, `auth/`, or session folders — they are git-ignored.
+Never commit `.env`, `auth/`, or session folders — they are git-ignored. The host must use persistent storage for `sessions/`; `creds.json` alone is not a complete Baileys session.
 
 ---
 

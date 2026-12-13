@@ -21,8 +21,9 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
+import { encodeSessionDirectory } from './session-bundle.js';
 
-// The bot reads SESSION_ID as this prefix followed by base64 of creds.json.
+// The bot reads SESSION_ID as this prefix followed by base64 of a compressed auth bundle.
 const SESSION_PREFIX = 'Cyntron-X:~';
 
 const TTL_MS = 5 * 60 * 1000;        // how long a link attempt stays open
@@ -213,7 +214,8 @@ async function deliver(s, sock) {
 
   const creds = await readFile(path.join(s.dir, 'creds.json'), 'utf8');
   JSON.parse(creds); // throws if the file is incomplete
-  const sessionId = SESSION_PREFIX + Buffer.from(creds, 'utf8').toString('base64');
+  const bundle = await encodeSessionDirectory(s.dir);
+  const sessionId = SESSION_PREFIX + bundle.toString('base64');
 
   // Optional: register the new account with a running Cyntron-X manager.
   // If this is not configured, the existing SESSION_ID delivery still works.

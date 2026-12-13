@@ -6,6 +6,7 @@ const path = require('path');
 const { fork } = require('child_process');
 const express = require('express');
 const crypto = require('crypto');
+const { decodeSessionBundle } = require('./utils/sessionBundle');
 
 const ROOT = __dirname;
 const ACCOUNTS_DIR = path.join(ROOT, process.env.ACCOUNTS_DIR || 'sessions');
@@ -37,9 +38,7 @@ function sessionPayload(value) {
   const prefix = prefixes.find(item => raw.startsWith(item));
   if (!prefix) throw new Error('Invalid SESSION_ID prefix');
   const payload = raw.slice(prefix.length);
-  const decoded = Buffer.from(payload, 'base64').toString('utf8');
-  JSON.parse(decoded);
-  return Buffer.from(decoded, 'utf8');
+  return decodeSessionBundle(Buffer.from(payload, 'base64'));
 }
 
 async function accountIds() {
@@ -104,13 +103,15 @@ app.get('/api/sessions', auth, (req, res) => {
 app.post('/api/sessions', auth, async (req, res) => {
   try {
     const id = safeId(req.body?.id || crypto.randomUUID());
-    const creds = sessionPayload(req.body?.sessionId);
+    const files = sessionPayload(req.body?.sessionId);
     const accountDir = path.join(ACCOUNTS_DIR, id);
     await fsp.mkdir(accountDir, { recursive: true });
-    const target = path.join(accountDir, 'creds.json');
-    const temp = `${target}.tmp`;
-    await fsp.writeFile(temp, creds, { mode: 0o600 });
-    await fsp.rename(temp, target);
+    for (const [name, contents] of files) {
+      const target = path.join(accountDir, name);
+      const temp = `${target}.tmp`;
+      await fsp.writeFile(temp, contents, { mode: 0o600 });
+      await fsp.rename(temp, target);
+    }
     const ownerNumber = String(req.body?.ownerNumber || '').replace(/\D/g, '');
     await fsp.writeFile(path.join(accountDir, 'account.json'), JSON.stringify({ id, ownerNumber, createdAt: Date.now() }, null, 2), { mode: 0o600 });
     const state = startWorker(id, ownerNumber);

@@ -61,6 +61,7 @@ const lolcatjs = require("lolcatjs");
 const {
   normalizeJidWithLid: v30
 } = require("./utils/jidHelper");
+const { encodeSessionDirectorySync, decodeSessionBundle } = require("./utils/sessionBundle");
 const {
   getConfiguredInviteCodes: getGroupInviteCodes
 } = require("./utils/groupInvite");
@@ -597,9 +598,13 @@ async function v250() {
       throw new Error("Unknown session Format: " + v257.join(", "));
     }
     const v260 = v255.slice(v258.length);
-    v256 = Buffer.from(v260, "base64");
-    JSON.parse(v256.toString("utf8"));
-    await fs.promises.writeFile(v59, v256);
+    const files = decodeSessionBundle(Buffer.from(v260, "base64"));
+    for (const [name, contents] of files) {
+      const target = path.join(v58, name);
+      const temp = `${target}.tmp`;
+      await fs.promises.writeFile(temp, contents, { mode: 0o600 });
+      await fs.promises.rename(temp, target);
+    }
     v32("✅ Session saved from SESSION_ID successfully.", "green");
   }
 }
@@ -672,9 +677,7 @@ async function v269(v270 = false) {
       if (!fs.existsSync(v59)) {
         return;
       }
-      const v297 = fs.readFileSync(v59, "utf8");
-      JSON.parse(v297);
-      const v298 = Buffer.from(v297, "utf8").toString(v280.iiWCZ);
+      const v298 = encodeSessionDirectorySync(v58).toString(v280.iiWCZ);
       const v299 = "Cyntron-X:~" + v298;
       if (v280.GyMnk(process.env.SESSION_ID?.trim(), v299)) {
         if (v280.GyMnk("PtACs", "PtACs")) {
