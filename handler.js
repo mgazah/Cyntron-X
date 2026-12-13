@@ -1286,27 +1286,35 @@ const handleMessage = async (sock, msg) => {
       }
     }
 
-    // Auto presence indicators — read from database/bot-settings.json via presenceSettings
+    // Auto presence indicators — read from database/bot-settings.json via presenceSettings.
+    // WhatsApp requires a presence subscription before composing/recording updates
+    // are delivered reliably, especially for chats the bot has not recently opened.
     try {
       const {
         getMode
       } = require('./utils/presenceSettings');
       const storedMode = getMode();
       const presenceMode = storedMode !== 'off' ? storedMode : config.autoRecordType ? 'recordtype' : config.autoRecording ? 'recording' : config.autoTyping ? 'typing' : 'off';
+      const sendPresence = async state => {
+        if (typeof sock.presenceSubscribe === 'function') {
+          await sock.presenceSubscribe(from);
+        }
+        await sock.sendPresenceUpdate(state, from);
+      };
       if (presenceMode === 'recordtype') {
-        await sock.sendPresenceUpdate('recording', from);
+        await sendPresence('recording');
         await new Promise(r => setTimeout(r, 1500));
-        await sock.sendPresenceUpdate('composing', from);
+        await sendPresence('composing');
         await new Promise(r => setTimeout(r, 800));
       } else if (presenceMode === 'recording') {
-        await sock.sendPresenceUpdate('recording', from);
+        await sendPresence('recording');
         await new Promise(r => setTimeout(r, 1000));
       } else if (presenceMode === 'typing') {
-        await sock.sendPresenceUpdate('composing', from);
+        await sendPresence('composing');
         await new Promise(r => setTimeout(r, 800));
       } else if (config.autoTyping) {
         // legacy config.js flag fallback
-        await sock.sendPresenceUpdate('composing', from);
+        await sendPresence('composing');
         await new Promise(r => setTimeout(r, 800));
       }
     } catch (presenceErr) {
