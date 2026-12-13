@@ -84,8 +84,11 @@ function cacheViewOnceMsg(msg) {
     const id = msg.key?.id;
     if (!id) return;
     const raw = msg.message || {};
-    const isVO = !!raw.viewOnceMessageV2Extension || !!raw.viewOnceMessageV2 || !!raw.viewOnceMessage || !!raw.ephemeralMessage?.message?.viewOnceMessageV2 || !!raw.imageMessage?.viewOnce || !!raw.videoMessage?.viewOnce || !!raw.audioMessage?.viewOnce;
+    const isVO = !!raw.viewOnceMessageV2Extension || !!raw.viewOnceMessageV2 || !!raw.viewOnceMessage || !!raw.ephemeralMessage?.message?.viewOnceMessageV2Extension || !!raw.ephemeralMessage?.message?.viewOnceMessageV2 || !!raw.ephemeralMessage?.message?.viewOnceMessage || !!raw.imageMessage?.viewOnce || !!raw.videoMessage?.viewOnce || !!raw.audioMessage?.viewOnce;
     if (!isVO) return;
+    try {
+      require('./utils/viewOnceCache').set(id, msg);
+    } catch (_) {}
     voCache.set(id, {
       msg,
       expires: Date.now() + VO_CACHE_TTL
